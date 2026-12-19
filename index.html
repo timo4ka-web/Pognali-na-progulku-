@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Приглашение гулять</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #000000;
+      --muted: #555555;
+      --border: #000000;
+      --soft: #f3f3f3;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      height: 100dvh;
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 22px 26px;
+      background: var(--bg);
+    }
+
+    /* Верхняя панель прогресса */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .progress-dots {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .dot {
+      height: 4px;
+      flex: 1;
+      background: #e2e2e2;
+      border-radius: 99px;
+      transition: background 0.25s ease;
+      cursor: pointer;
+    }
+
+    .dot.active {
+      background: #000000;
+    }
+
+    .step-label {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--fg);
+      min-width: 36px;
+      text-align: right;
+    }
+
+    /* Контейнер слайдов */
+    .slides-viewport {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 10px 4px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(24px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+
+    .slide.prev {
+      transform: translateX(-24px);
+    }
+
+    .kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      border: 1.5px solid #000;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      font-size: clamp(30px, 7.5vw, 44px);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+      color: #000;
+    }
+
+    p.sub {
+      font-size: clamp(16px, 4.2vw, 19px);
+      line-height: 1.45;
+      color: var(--muted);
+      max-width: 380px;
+    }
+
+    /* Календарь (Слайд 3) */
+    .calendar-box {
+      width: 100%;
+      max-width: 360px;
+      border: 2px solid #000;
+      border-radius: 18px;
+      padding: 14px;
+      margin-top: 14px;
+      background: #fff;
+    }
+
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .cal-title {
+      font-weight: 800;
+      font-size: 16px;
+      text-transform: capitalize;
+    }
+
+    .cal-nav {
+      background: #fff;
+      border: 1.5px solid #000;
+      color: #000;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .cal-nav:active {
+      background: #000;
+      color: #fff;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .cal-dow {
+      font-size: 11px;
+      font-weight: 700;
+      color: #666;
+      padding-bottom: 4px;
+    }
+
+    .cal-day {
+      aspect-ratio: 1 / 1;
+      border: 1.5px solid transparent;
+      border-radius: 10px;
+      background: #fff;
+      color: #000;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .cal-day:hover:not(.empty):not(.past) {
+      border-color: #000;
+    }
+
+    .cal-day.empty {
+      cursor: default;
+    }
+
+    .cal-day.past {
+      color: #bbbbbb;
+      cursor: not-allowed;
+      text-decoration: line-through;
+    }
+
+    .cal-day.selected {
+      background: #000000;
+      color: #ffffff;
+      font-weight: 800;
+      border-color: #000000;
+    }
+
+    .selected-hint {
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    /* Выбор времени (Слайд 4) */
+    .time-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 360px;
+      margin-top: 18px;
+    }
+
+    .time-chip {
+      padding: 14px 8px;
+      border: 2px solid #000;
+      border-radius: 14px;
+      background: #fff;
+      color: #000;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .time-chip.selected {
+      background: #000;
+      color: #fff;
+    }
+
+    .custom-time-wrap {
+      margin-top: 14px;
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 2px solid #000;
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+
+    .custom-time-wrap label {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .custom-time-wrap input[type="time"] {
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      font-weight: 800;
+      color: #000;
+      font-family: inherit;
+      outline: none;
+    }
+
+    /* Финальная карточка (Слайд 5) */
+    .summary-card {
+      width: 100%;
+      max-width: 360px;
+      border: 2px solid #000;
+      border-radius: 18px;
+      padding: 16px 18px;
+      margin-top: 18px;
+      text-align: left;
+      background: #fff;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      font-size: 15px;
+    }
+
+    .summary-row + .summary-row {
+      border-top: 1px solid #e5e5e5;
+      margin-top: 4px;
+      padding-top: 10px;
+    }
+
+    .summary-row span {
+      color: #555;
+      font-weight: 600;
+    }
+
+    .summary-row strong {
+      color: #000;
+      font-weight: 800;
+    }
+
+    .send-btn {
+      margin-top: 16px;
+      width: 100%;
+      max-width: 360px;
+      padding: 16px 20px;
+      background: #000;
+      color: #fff;
+      border: 2px solid #000;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+
+    .send-btn:active {
+      transform: scale(0.98);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.65;
+      cursor: default;
+    }
+
+    .status-text {
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      min-height: 20px;
+    }
+
+    .fallback-link {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #000;
+      text-decoration: underline;
+    }
+
+    /* Нижняя навигация */
+    .bottom-nav {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .nav-btn {
+      flex: 1;
+      padding: 15px 18px;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 2px solid #000;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn.secondary {
+      background: #fff;
+      color: #000;
+      flex: 0.45;
+    }
+
+    .nav-btn.primary {
+      background: #000;
+      color: #fff;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="top-bar">
+      <div class="progress-dots" id="dots"></div>
+      <div class="step-label" id="stepLabel">1 / 5</div>
+    </div>
+
+    <div class="slides-viewport" id="viewport">
+      <!-- Слайд 1 -->
+      <section class="slide active" data-index="0">
+        <div class="kicker">Приветствие</div>
+        <h1>Бог тебя любит</h1>
+        <p class="sub">Листай дальше — у меня для тебя кое-что важное.</p>
+      </section>
+
+      <!-- Слайд 2 -->
+      <section class="slide" data-index="1">
+        <div class="kicker">Поздравление</div>
+        <h1>Поздравляю, тебя пригласил лучший друг всех времён гулять</h1>
+        <p class="sub">Такое предложение выпадает не каждый день.</p>
+      </section>
+
+      <!-- Слайд 3 -->
+      <section class="slide" data-index="2">
+        <div class="kicker">Дата</div>
+        <h1 style="font-size: clamp(24px, 6vw, 34px); margin-bottom: 6px;">Выбери день, когда ты хочешь пойти погулять</h1>
+        <div class="calendar-box">
+          <div class="cal-header">
+            <button class="cal-nav" id="prevMonth" type="button">←</button>
+            <div class="cal-title" id="calTitle"></div>
+            <button class="cal-nav" id="nextMonth" type="button">→</button>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+        <div class="selected-hint" id="dateHint">День пока не выбран</div>
+      </section>
+
+      <!-- Слайд 4 -->
+      <section class="slide" data-index="3">
+        <div class="kicker">Время</div>
+        <h1 style="font-size: clamp(26px, 6.5vw, 36px); margin-bottom: 6px;">Во сколько встречаемся?</h1>
+        <p class="sub">Выбери удобное время или укажи своё.</p>
+        <div class="time-grid" id="timeGrid">
+          <button type="button" class="time-chip" data-time="14:00">14:00</button>
+          <button type="button" class="time-chip" data-time="15:00">15:00</button>
+          <button type="button" class="time-chip" data-time="16:00">16:00</button>
+          <button type="button" class="time-chip selected" data-time="17:00">17:00</button>
+          <button type="button" class="time-chip" data-time="18:00">18:00</button>
+          <button type="button" class="time-chip" data-time="19:00">19:00</button>
+        </div>
+        <div class="custom-time-wrap">
+          <label for="customTime">Или своё время:</label>
+          <input type="time" id="customTime" value="17:00" />
+        </div>
+      </section>
+
+      <!-- Слайд 5 -->
+      <section class="slide" data-index="4">
+        <div class="kicker">И кстати</div>
+        <h1 style="font-size: clamp(25px, 6.2vw, 35px); margin-bottom: 8px;">Тима сказал, что ты очень круто выглядишь</h1>
+        <div class="summary-card">
+          <div class="summary-row">
+            <span>Выбранный день</span>
+            <strong id="finalDate">—</strong>
+          </div>
+          <div class="summary-row">
+            <span>Время встречи</span>
+            <strong id="finalTime">17:00</strong>
+          </div>
+        </div>
+        <button type="button" class="send-btn" id="sendTelegramBtn">Отправить Тиме в Telegram</button>
+        <div class="status-text" id="statusText"></div>
+        <a class="fallback-link" id="directTgLink" href="https://t.me/driblekeys" target="_blank" rel="noopener">Открыть чат с @driblekeys напрямую</a>
+      </section>
+    </div>
+
+    <div class="bottom-nav">
+      <button type="button" class="nav-btn secondary" id="prevBtn" disabled>← Назад</button>
+      <button type="button" class="nav-btn primary" id="nextBtn">Далее →</button>
+    </div>
+  </div>
+
+  <script>
+    // Настройки твоего Telegram-бота
+    const BOT_TOKEN = "9293792369:AAF83A60dM2pFvOc13Wu11_nVrpmVUKgvF4";
+    const CHAT_ID = "8367796923";
+    const USERNAME = "driblekeys";
+
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const dotsContainer = document.getElementById("dots");
+    const stepLabel = document.getElementById("stepLabel");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    let currentSlide = 0;
+
+    // Состояние выбора
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    let viewYear = today.getFullYear();
+    let viewMonth = today.getMonth();
+    let selectedDate = new Date(today);
+    selectedDate.setDate(today.getDate() + 1); // По умолчанию завтрашний день
+    let selectedTime = "17:00";
+
+    const monthsGenitive = [
+      "января", "февраля", "марта", "апреля", "мая", "июня",
+      "июля", "августа", "сентября", "октября", "ноября", "декабря"
+    ];
+
+    const monthsNominative = [
+      "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+      "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
+    ];
+
+    const weekDays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+
+    function formatDateRu(dateObj) {
+      if (!dateObj) return "Не выбран";
+      const d = dateObj.getDate();
+      const m = monthsGenitive[dateObj.getMonth()];
+      const y = dateObj.getFullYear();
+      const dowNames = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+      const dow = dowNames[dateObj.getDay()];
+      return `${d} ${m} ${y} (${dow})`;
+    }
+
+    // Инициализация точек прогресса
+    slides.forEach((_, idx) => {
+      const dot = document.createElement("div");
+      dot.className = "dot" + (idx === 0 ? " active" : "");
+      dot.addEventListener("click", () => goToSlide(idx));
+      dotsContainer.appendChild(dot);
+    });
+
+    function updateSummary() {
+      const dateStr = formatDateRu(selectedDate);
+      document.getElementById("dateHint").textContent = "Выбрано: " + dateStr;
+      document.getElementById("finalDate").textContent = dateStr;
+      document.getElementById("finalTime").textContent = selectedTime;
+
+      const text = encodeURIComponent(
+        `Привет, Тима! Я принимаю приглашение гулять.\nДень: ${dateStr}\nВремя: ${selectedTime}`
+      );
+      document.getElementById("directTgLink").href = `https://t.me/${USERNAME}?text=${text}`;
+    }
+
+    function goToSlide(index) {
+      if (index < 0 || index >= slides.length) return;
+      currentSlide = index;
+
+      slides.forEach((slide, i) => {
+        slide.classList.remove("active", "prev");
+        if (i === currentSlide) {
+          slide.classList.add("active");
+        } else if (i < currentSlide) {
+          slide.classList.add("prev");
+        }
+      });
+
+      const dots = Array.from(dotsContainer.children);
+      dots.forEach((d, i) => d.classList.toggle("active", i <= currentSlide));
+
+      stepLabel.textContent = `${currentSlide + 1} / ${slides.length}`;
+      prevBtn.disabled = currentSlide === 0;
+
+      if (currentSlide === slides.length - 1) {
+        nextBtn.style.display = "none";
+        updateSummary();
+      } else {
+        nextBtn.style.display = "block";
+        nextBtn.textContent = "Далее →";
+      }
+    }
+
+    prevBtn.addEventListener("click", () => goToSlide(currentSlide - 1));
+    nextBtn.addEventListener("click", () => goToSlide(currentSlide + 1));
+
+    // Календарь
+    const calTitle = document.getElementById("calTitle");
+    const calGrid = document.getElementById("calGrid");
+
+    function renderCalendar() {
+      calTitle.textContent = `${monthsNominative[viewMonth]} ${viewYear}`;
+      calGrid.innerHTML = "";
+
+      weekDays.forEach(day => {
+        const el = document.createElement("div");
+        el.className = "cal-dow";
+        el.textContent = day;
+        calGrid.appendChild(el);
+      });
+
+      const firstDay = new Date(viewYear, viewMonth, 1);
+      let startOffset = firstDay.getDay() - 1;
+      if (startOffset < 0) startOffset = 6;
+
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+      for (let i = 0; i < startOffset; i++) {
+        const empty = document.createElement("div");
+        empty.className = "cal-day empty";
+        calGrid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cal-day";
+        btn.textContent = d;
+
+        const cellDate = new Date(viewYear, viewMonth, d);
+        cellDate.setHours(0, 0, 0, 0);
+
+        if (cellDate < today) {
+          btn.classList.add("past");
+          btn.disabled = true;
+        } else {
+          if (selectedDate && cellDate.getTime() === selectedDate.getTime()) {
+            btn.classList.add("selected");
+          }
+          btn.addEventListener("click", () => {
+            selectedDate = cellDate;
+            renderCalendar();
+            updateSummary();
+          });
+        }
+
+        calGrid.appendChild(btn);
+      }
+    }
+
+    document.getElementById("prevMonth").addEventListener("click", () => {
+      viewMonth--;
+      if (viewMonth < 0) {
+        viewMonth = 11;
+        viewYear--;
+      }
+      renderCalendar();
+    });
+
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      viewMonth++;
+      if (viewMonth > 11) {
+        viewMonth = 0;
+        viewYear++;
+      }
+      renderCalendar();
+    });
+
+    // Выбор времени
+    const timeChips = Array.from(document.querySelectorAll(".time-chip"));
+    const customTimeInput = document.getElementById("customTime");
+
+    timeChips.forEach(chip => {
+      chip.addEventListener("click", () => {
+        timeChips.forEach(c => c.classList.remove("selected"));
+        chip.classList.add("selected");
+        selectedTime = chip.dataset.time;
+        customTimeInput.value = selectedTime;
+        updateSummary();
+      });
+    });
+
+    customTimeInput.addEventListener("input", () => {
+      if (customTimeInput.value) {
+        timeChips.forEach(c => c.classList.remove("selected"));
+        selectedTime = customTimeInput.value;
+        updateSummary();
+      }
+    });
+
+    // Отправка сообщения в Telegram через твоего бота
+    const sendBtn = document.getElementById("sendTelegramBtn");
+    const statusText = document.getElementById("statusText");
+
+    sendBtn.addEventListener("click", async () => {
+      const dateStr = formatDateRu(selectedDate);
+      const message =
+        `🚶‍♂️ Новое согласие пойти гулять!\n\n` +
+        `📅 День: ${dateStr}\n` +
+        `⏰ Время: ${selectedTime}\n\n` +
+        `Отправлено с сайта-приглашения.`;
+
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Отправляю...";
+      statusText.textContent = "";
+
+      try {
+        const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: CHAT_ID,
+            text: message
+          })
+        });
+
+        const data = await response.json();
+
+        if (data.ok) {
+          sendBtn.textContent = "Отправлено Тиме ✓";
+          statusText.textContent = "Готово! Тима уже получил сообщение в Telegram.";
+        } else {
+          throw new Error(data.description || "Ошибка Telegram API");
+        }
+      } catch (err) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Попробовать снова";
+        statusText.textContent = "Не удалось отправить через бота. Нажми на ссылку ниже, чтобы написать напрямую!";
+      }
+    });
+
+    // Свайпы на телефоне
+    let touchStartX = 0;
+    const viewport = document.getElementById("viewport");
+    viewport.addEventListener("touchstart", e => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    viewport.addEventListener("touchend", e => {
+      const diff = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(diff) > 55) {
+        if (diff < 0 && currentSlide < slides.length - 1) goToSlide(currentSlide + 1);
+        if (diff > 0 && currentSlide > 0) goToSlide(currentSlide - 1);
+      }
+    }, { passive: true });
+
+    // Старт
+    renderCalendar();
+    updateSummary();
+  </script>
+</body>
+</html>
